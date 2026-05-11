@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOCCHY — 予約管理</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Noto+Sans+JP:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:#000;--surface:#111;--surface2:#1a1a1a;--surface3:#222;
+    --border:#2a2a2a;--border-light:#383838;
+    --gold:#c9a84c;--gold-light:#e8c97a;--gold-dim:#6e5a28;--gold-bg:rgba(201,168,76,.08);
+    --text:#fff;--text-mid:#ccc;--text-dim:#888;--text-faint:#444;
+    --red:#cc4444;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:var(--bg);color:var(--text);font-family:'Noto Sans JP',sans-serif;font-weight:300;min-height:100vh;}
+
+/* HEADER */
+header{background:#0a0a0a;border-bottom:1px solid var(–border);padding:0 24px;height:64px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
+.logo{display:flex;flex-direction:column;gap:1px;}
+.logo-main{font-family:‘Cormorant Garamond’,serif;font-size:26px;font-weight:300;letter-spacing:.3em;color:var(–gold);line-height:1;}
+.logo-sub{font-size:9px;letter-spacing:.4em;color:var(–text-dim);text-transform:uppercase;}
+.week-nav{display:flex;align-items:center;gap:12px;}
+.week-label{font-family:‘Cormorant Garamond’,serif;font-size:16px;font-weight:300;color:var(–text-mid);min-width:210px;text-align:center;letter-spacing:.04em;}
+.nav-btn{background:none;border:1px solid var(–border-light);color:var(–text-dim);width:32px;height:32px;border-radius:4px;cursor:pointer;font-size:15px;display:flex;align-items:center;justify-content:center;transition:all .18s;}
+.nav-btn:hover{border-color:var(–gold-dim);color:var(–gold);background:var(–gold-bg);}
+.today-btn{background:none;border:1px solid var(–gold-dim);color:var(–gold);padding:0 13px;height:32px;border-radius:4px;cursor:pointer;font-size:10px;letter-spacing:.15em;font-family:‘Noto Sans JP’,sans-serif;font-weight:400;transition:all .18s;}
+.today-btn:hover{background:rgba(201,168,76,.1);}
+.header-right{display:flex;align-items:center;gap:10px;}
+.add-btn{background:var(–gold);border:none;color:#000;padding:0 18px;height:34px;border-radius:4px;cursor:pointer;font-size:11px;font-family:‘Noto Sans JP’,sans-serif;font-weight:500;letter-spacing:.1em;transition:all .18s;display:flex;align-items:center;gap:6px;}
+.add-btn:hover{background:var(–gold-light);}
+
+/* LEGEND */
+.legend{display:flex;align-items:center;gap:20px;padding:8px 20px;border-bottom:1px solid var(–border);background:#080808;font-size:10px;letter-spacing:.1em;color:var(–text-dim);flex-wrap:wrap;}
+.legend-item{display:flex;align-items:center;gap:7px;}
+.legend-dot{width:10px;height:10px;border-radius:2px;flex-shrink:0;}
+
+/* CALENDAR */
+.calendar-wrap{padding:16px;overflow-x:auto;}
+.calendar-grid{display:grid;grid-template-columns:100px repeat(7,1fr);min-width:740px;border:1px solid var(–border);border-radius:8px;overflow:hidden;}
+
+.time-corner{background:#141414;border-right:1px solid var(–border);border-bottom:1px solid var(–border);padding:10px 10px 10px 12px;font-size:9px;letter-spacing:.15em;color:var(–text-faint);display:flex;align-items:flex-end;text-transform:uppercase;}
+
+.day-header{background:#141414;border-right:1px solid var(–border);border-bottom:1px solid var(–border);padding:10px 6px;text-align:center;cursor:pointer;transition:background .15s;}
+.day-header:last-child{border-right:none;}
+.day-header:hover{background:#1e1e1e;}
+.day-name{font-size:9px;letter-spacing:.2em;color:#666;text-transform:uppercase;margin-bottom:4px;}
+.day-number{font-family:‘Cormorant Garamond’,serif;font-size:22px;font-weight:300;color:#fff;line-height:1;}
+.res-count{font-size:9px;color:#666;margin-top:3px;height:14px;}
+.res-count span{background:var(–gold-bg);border:1px solid var(–gold-dim);color:var(–gold);padding:1px 6px;border-radius:10px;}
+.day-header.today .day-number{color:var(–gold);}
+.day-header.today .day-name{color:var(–gold-dim);}
+.day-header.today{background:rgba(201,168,76,.06);}
+.day-header.sunday .day-name,.day-header.sunday .day-number{color:#cc5555!important;}
+.day-header.saturday .day-name,.day-header.saturday .day-number{color:#5566bb!important;}
+
+/* TIME ROWS */
+.time-label{
+border-right:1px solid var(–border);
+border-bottom:1px solid var(–border);
+padding:0 12px;
+display:flex;flex-direction:column;justify-content:center;gap:3px;
+min-height:110px;
+}
+.tl-range{font-size:13px;font-weight:500;color:#fff;letter-spacing:.02em;}
+.tl-sub{font-size:9px;color:#666;letter-spacing:.1em;text-transform:uppercase;}
+
+/* 〜23:00 — green */
+.row-before .time-label{background:#080f08;border-left:3px solid #2a6030;}
+.row-before .tl-range{color:#6ec87a;}
+.row-before .slot-cell{background:#060c06;}
+.row-before .slot-cell:hover{background:#0d180d;}
+
+/* 23:00〜7:00 — amber */
+.row-night .time-label{background:#100900;border-left:3px solid #7a4e0a;}
+.row-night .tl-range{color:#d4884a;}
+.row-night .slot-cell{background:#0c0700;}
+.row-night .slot-cell:hover{background:#181000;}
+
+/* 7:00〜 — blue */
+.row-after .time-label{background:#060810;border-left:3px solid #283480;}
+.row-after .tl-range{color:#6a88e0;}
+.row-after .slot-cell{background:#04060d;}
+.row-after .slot-cell:hover{background:#0a0f1e;}
+
+.slot-cell{border-right:1px solid var(–border);border-bottom:1px solid var(–border);min-height:110px;padding:6px;position:relative;cursor:pointer;transition:background .12s;overflow:hidden;}
+.slot-cell:last-child{border-right:none;}
+.slot-cell .add-hint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:22px;color:#555;opacity:0;transition:opacity .12s;pointer-events:none;}
+.slot-cell:hover .add-hint{opacity:1;}
+
+/* CHIP */
+.res-chip{background:#222;border:1px solid #444;border-radius:4px;padding:5px 8px;margin-bottom:4px;cursor:pointer;transition:all .15s;overflow:hidden;}
+.res-chip:hover{background:#2e2e2e;border-color:#777;transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,.6);}
+.res-chip-name{font-size:12px;color:#111;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#e8dfc8;padding:1px 5px;border-radius:3px;margin-bottom:3px;}
+.res-chip-meta{display:flex;gap:6px;align-items:center;}
+.res-chip-time{font-size:10px;color:var(–gold);white-space:nowrap;flex-shrink:0;}
+.res-chip-info{font-size:10px;color:#aaa;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+
+/* MODAL */
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .2s;backdrop-filter:blur(4px);}
+.overlay.open{opacity:1;pointer-events:all;}
+.modal{background:#111;border:1px solid #333;border-radius:10px;width:100%;max-width:500px;padding:28px;transform:translateY(16px);transition:transform .2s;max-height:92vh;overflow-y:auto;}
+.overlay.open .modal{transform:translateY(0);}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;}
+.modal-title{font-family:‘Cormorant Garamond’,serif;font-size:20px;font-weight:300;color:var(–gold);letter-spacing:.1em;}
+.modal-close{background:none;border:none;color:#888;font-size:22px;cursor:pointer;padding:2px 6px;border-radius:4px;transition:color .15s;}
+.modal-close:hover{color:#fff;}
+
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-group{display:flex;flex-direction:column;gap:5px;}
+.form-group.full{grid-column:1/-1;}
+.form-label{font-size:10px;letter-spacing:.15em;color:#777;text-transform:uppercase;}
+.form-input,.form-select,.form-textarea{background:#1a1a1a;border:1px solid #333;border-radius:5px;color:#fff;font-family:‘Noto Sans JP’,sans-serif;font-size:13px;font-weight:300;padding:9px 12px;transition:border-color .15s;outline:none;width:100%;}
+.form-input::placeholder,.form-textarea::placeholder{color:#444;}
+.form-input:focus,.form-select:focus,.form-textarea:focus{border-color:var(–gold-dim);background:#202020;}
+.form-select{appearance:none;background-image:url(“data:image/svg+xml,%3Csvg xmlns=‘http://www.w3.org/2000/svg’ width=‘10’ height=‘6’ fill=‘none’%3E%3Cpath d=‘M1 1l4 4 4-4’ stroke=’%23888’ stroke-width=‘1.5’ stroke-linecap=‘round’/%3E%3C/svg%3E”);background-repeat:no-repeat;background-position:right 12px center;background-color:#1a1a1a;padding-right:30px;cursor:pointer;}
+.form-select option{background:#1a1a1a;color:#fff;}
+.form-select optgroup{background:#111;color:#888;}
+.form-textarea{resize:vertical;min-height:82px;line-height:1.65;}
+
+.modal-actions{display:flex;gap:10px;justify-content:flex-end;margin-top:22px;padding-top:18px;border-top:1px solid #222;}
+.btn-cancel{background:none;border:1px solid #333;color:#888;padding:0 20px;height:38px;border-radius:5px;cursor:pointer;font-family:‘Noto Sans JP’,sans-serif;font-size:12px;transition:all .15s;}
+.btn-cancel:hover{border-color:#888;color:#fff;}
+.btn-delete{background:none;border:1px solid #5a2020;color:var(–red);padding:0 20px;height:38px;border-radius:5px;cursor:pointer;font-family:‘Noto Sans JP’,sans-serif;font-size:12px;transition:all .15s;}
+.btn-delete:hover{background:rgba(204,68,68,.12);}
+.btn-save{background:var(–gold);border:none;color:#000;padding:0 24px;height:38px;border-radius:5px;cursor:pointer;font-family:‘Noto Sans JP’,sans-serif;font-size:12px;font-weight:500;letter-spacing:.08em;transition:all .15s;}
+.btn-save:hover{background:var(–gold-light);}
+
+.detail-modal{max-width:380px;padding:24px;}
+.detail-grid{display:grid;grid-template-columns:auto 1fr;gap:11px 16px;margin-top:4px;}
+.detail-key{font-size:10px;letter-spacing:.15em;color:#777;text-transform:uppercase;padding-top:2px;white-space:nowrap;}
+.detail-val{font-size:13px;color:#fff;}
+.detail-badge{display:inline-block;background:var(–gold-bg);border:1px solid var(–gold-dim);color:var(–gold);padding:2px 8px;border-radius:10px;font-size:11px;}
+.detail-actions{display:flex;gap:8px;margin-top:20px;padding-top:16px;border-top:1px solid #222;}
+
+::-webkit-scrollbar{width:6px;height:6px;}
+::-webkit-scrollbar-track{background:#000;}
+::-webkit-scrollbar-thumb{background:#333;border-radius:3px;}
+
+@media(max-width:640px){
+header{height:auto;padding:10px 14px;flex-wrap:wrap;gap:8px;}
+.week-label{min-width:0;font-size:13px;}
+.logo-main{font-size:20px;}
+.calendar-wrap{padding:8px;}
+.btn-label{display:none;}
+.form-grid{grid-template-columns:1fr;}
+.form-group.full{grid-column:1;}
+.modal{padding:18px;}
+}
+</style>
+
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-main">MOCCHY</div>
+    <div class="logo-sub">Reservation</div>
+  </div>
+  <div class="week-nav">
+    <button class="nav-btn" onclick="shiftWeek(-1)">&#8249;</button>
+    <div class="week-label" id="weekLabel"></div>
+    <button class="nav-btn" onclick="shiftWeek(1)">&#8250;</button>
+    <button class="today-btn" onclick="goToday()">TODAY</button>
+  </div>
+  <div class="header-right">
+    <button class="add-btn" onclick="openNew()">
+      <span style="font-size:16px;line-height:1">+</span>
+      <span class="btn-label">予約追加</span>
+    </button>
+  </div>
+</header>
+
+<div class="legend">
+  <div class="legend-item"><div class="legend-dot" style="background:#2a6030"></div><span>〜23:00</span></div>
+  <div class="legend-item"><div class="legend-dot" style="background:#7a4e0a"></div><span>23:00〜7:00</span></div>
+  <div class="legend-item"><div class="legend-dot" style="background:#283480"></div><span>7:00〜</span></div>
+</div>
+
+<div class="calendar-wrap">
+  <div class="calendar-grid" id="calGrid"></div>
+</div>
+
+<!-- FORM MODAL -->
+
+<div class="overlay" id="formOverlay" onclick="overlayClick(event,'formOverlay')">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="formTitle">新規予約</div>
+      <button class="modal-close" onclick="closeModal('formOverlay')">&#10005;</button>
+    </div>
+    <div class="form-grid">
+      <div class="form-group">
+        <label class="form-label">日付</label>
+        <input class="form-input" type="date" id="f-date">
+      </div>
+      <div class="form-group">
+        <label class="form-label">時間（10分単位）</label>
+        <select class="form-select" id="f-time"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">お客様名</label>
+        <input class="form-input" type="text" id="f-name" placeholder="山田 様">
+      </div>
+      <div class="form-group">
+        <label class="form-label">担当スタッフ</label>
+        <input class="form-input" type="text" id="f-staff" placeholder="スタッフ名">
+      </div>
+      <div class="form-group">
+        <label class="form-label">人数</label>
+        <select class="form-select" id="f-pax">
+          <option value="1">1名</option><option value="2" selected>2名</option>
+          <option value="3">3名</option><option value="4">4名</option>
+          <option value="5">5名</option><option value="6">6名</option>
+          <option value="7">7名</option><option value="8">8名</option>
+          <option value="9">9名</option><option value="10">10名</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">卓番号</label>
+        <select class="form-select" id="f-table">
+          <option value="">未定</option>
+          <option value="個室A">個室A</option>
+          <option value="個室B">個室B</option>
+          <option value="カウンター1">カウンター1</option>
+          <option value="カウンター2">カウンター2</option>
+          <option value="カウンター3">カウンター3</option>
+          <option value="カウンター4">カウンター4</option>
+          <option value="カウンター5">カウンター5</option>
+        </select>
+      </div>
+      <div class="form-group full">
+        <label class="form-label">備考</label>
+        <textarea class="form-textarea" id="f-note"
+          placeholder="例）スタンス：ビール→ウイスキー　確定ボトル：山崎12年"></textarea>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('formOverlay')">キャンセル</button>
+      <button class="btn-delete" id="deleteBtn" style="display:none" onclick="deleteRes()">削除</button>
+      <button class="btn-save" onclick="saveRes()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+
+<div class="overlay" id="detailOverlay" onclick="overlayClick(event,'detailOverlay')">
+  <div class="modal detail-modal">
+    <div class="modal-header">
+      <div class="modal-title" id="d-title"></div>
+      <button class="modal-close" onclick="closeModal('detailOverlay')">&#10005;</button>
+    </div>
+    <div class="detail-grid" id="detailGrid"></div>
+    <div class="detail-actions">
+      <button class="btn-cancel" style="flex:1" onclick="closeModal('detailOverlay')">閉じる</button>
+      <button class="btn-save" style="flex:1" onclick="editFromDetail()">編集</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────
+const STORAGE_KEY = 'mocchy_v3';
+let reservations = [];
+let editingId = null;
+let detailId  = null;
+
+function load(){ try{ reservations=JSON.parse(localStorage.getItem(STORAGE_KEY))||[]; }catch{ reservations=[]; } }
+function persist(){ localStorage.setItem(STORAGE_KEY,JSON.stringify(reservations)); }
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+
+// ── 3 BLOCKS ─────────────────────────────────────────
+const BLOCKS = [
+  { key:'before', label:'〜 23:00',   sub:'ディナータイム',      cls:'row-before' },
+  { key:'night',  label:'23:00〜7:00', sub:'ナイトタイム',        cls:'row-night'  },
+  { key:'after',  label:'7:00 〜',    sub:'アーリーモーニング',   cls:'row-after'  },
+];
+
+// which block does a "HH:MM" time string fall into?
+function timeToBlock(t){
+  if(!t) return 'before';
+  const h = parseInt(t.split(':')[0], 10);
+  // 22:xx → before (22:00〜22:59 は "〜23:00" 枠)
+  if(h === 22) return 'before';
+  // 23, 0〜6 → night
+  if(h === 23 || h <= 6) return 'night';
+  // 7〜 → after
+  return 'after';
+}
+
+// ── TIME SELECT ───────────────────────────────────────
+// 22:00 〜 07:00 (10分単位)  ※深夜跨ぎに注意
+function buildTimeOptions(){
+  const sel = document.getElementById('f-time');
+  sel.innerHTML = '';
+
+  // グループ1: 〜23:00 (22:00〜22:50)
+  const g0 = document.createElement('optgroup');
+  g0.label = '〜 23:00';
+  for(let m=0; m<60; m+=10){
+    g0.appendChild(makeOpt(22, m));
+  }
+  sel.appendChild(g0);
+
+  // グループ2: 23:00〜7:00 (23:00〜06:50)
+  const g1 = document.createElement('optgroup');
+  g1.label = '23:00 〜 7:00';
+  for(let m=0; m<60; m+=10) g1.appendChild(makeOpt(23, m));
+  for(let h=0; h<=6; h++){
+    for(let m=0; m<60; m+=10) g1.appendChild(makeOpt(h, m));
+  }
+  sel.appendChild(g1);
+
+  // グループ3: 7:00〜 (07:00のみ区切り用)
+  const g2 = document.createElement('optgroup');
+  g2.label = '7:00 〜';
+  g2.appendChild(makeOpt(7, 0));
+  sel.appendChild(g2);
+}
+
+function makeOpt(h, m){
+  const val = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
+  const o = document.createElement('option');
+  o.value = val; o.textContent = val;
+  return o;
+}
+
+// default time per block
+function defaultTime(blockKey){
+  return { before:'22:00', night:'23:00', after:'07:00' }[blockKey] || '22:00';
+}
+
+// ── WEEK ─────────────────────────────────────────────
+let weekStart = getMonday(new Date());
+function getMonday(d){ const dt=new Date(d),day=dt.getDay(); dt.setDate(dt.getDate()+(day===0?-6:1-day)); dt.setHours(0,0,0,0); return dt; }
+function shiftWeek(n){ weekStart=new Date(weekStart); weekStart.setDate(weekStart.getDate()+n*7); render(); }
+function goToday(){ weekStart=getMonday(new Date()); render(); }
+function weekDays(){ return Array.from({length:7},(_,i)=>{ const d=new Date(weekStart); d.setDate(d.getDate()+i); return d; }); }
+
+const DAYS_EN=['MON','TUE','WED','THU','FRI','SAT','SUN'];
+const fmtD=d=>d.toLocaleDateString('ja-JP',{month:'short',day:'numeric'});
+const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+// ── RENDER ────────────────────────────────────────────
+function render(){
+  const days=weekDays();
+  const today=new Date(); today.setHours(0,0,0,0);
+  document.getElementById('weekLabel').textContent=`${fmtD(days[0])} – ${fmtD(days[6])}`;
+
+  const grid=document.getElementById('calGrid');
+  grid.innerHTML='';
+
+  // corner
+  const corner=el('div','time-corner'); corner.textContent='TIME'; grid.appendChild(corner);
+
+  // day headers
+  days.forEach((d,i)=>{
+    const dow=d.getDay(), isToday=d.getTime()===today.getTime();
+    const cnt=reservations.filter(r=>r.date===dk(d)).length;
+    const h=el('div','day-header'+(isToday?' today':'')+(dow===0?' sunday':dow===6?' saturday':''));
+    h.onclick=()=>openNewDate(dk(d));
+    h.innerHTML=`<div class="day-name">${DAYS_EN[i]}</div>
+      <div class="day-number">${d.getDate()}</div>
+      <div class="res-count">${cnt>0?`<span>${cnt}件</span>`:''}</div>`;
+    grid.appendChild(h);
+  });
+
+  // 3 block rows
+  BLOCKS.forEach(block=>{
+    const tl=el('div',`time-label ${block.cls}`);
+    tl.innerHTML=`<div class="tl-range">${block.label}</div>`;
+    grid.appendChild(tl);
+
+    days.forEach(d=>{
+      const cell=el('div',`slot-cell ${block.cls}`);
+      const key=dk(d);
+      const rList=reservations
+        .filter(r=>r.date===key && timeToBlock(r.time)===block.key)
+        .sort((a,b)=>(a.time||'').localeCompare(b.time||''));
+
+      rList.forEach(r=>{
+        const chip=el('div','res-chip');
+        chip.innerHTML=`<div class="res-chip-name">${r.name}</div>
+          <div class="res-chip-meta">
+            <span class="res-chip-time">${r.time}</span>
+            <span class="res-chip-info">${r.pax}名${r.table?' · '+r.table:''}${r.staff?' · '+r.staff:''}</span>
+          </div>`;
+        chip.onclick=e=>{ e.stopPropagation(); openDetail(r.id); };
+        cell.appendChild(chip);
+      });
+
+      const hint=el('div','add-hint'); hint.textContent='+'; cell.appendChild(hint);
+      cell.onclick=()=>openNewSlot(key, block.key);
+      grid.appendChild(cell);
+    });
+  });
+}
+
+function el(tag,cls){ const e=document.createElement(tag); e.className=cls; return e; }
+
+// ── MODAL ─────────────────────────────────────────────
+const openModal =id=>document.getElementById(id).classList.add('open');
+const closeModal=id=>document.getElementById(id).classList.remove('open');
+function overlayClick(e,id){ if(e.target.classList.contains('overlay')) closeModal(id); }
+
+function resetForm(){
+  ['f-name','f-staff','f-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-pax').value='2';
+  document.getElementById('f-table').value='';
+  document.getElementById('deleteBtn').style.display='none';
+  editingId=null;
+}
+
+function openNew(){
+  resetForm(); buildTimeOptions();
+  document.getElementById('formTitle').textContent='新規予約';
+  document.getElementById('f-date').value=dk(new Date());
+  document.getElementById('f-time').value='22:00';
+  openModal('formOverlay');
+}
+function openNewDate(d){
+  resetForm(); buildTimeOptions();
+  document.getElementById('formTitle').textContent='新規予約';
+  document.getElementById('f-date').value=d;
+  document.getElementById('f-time').value='22:00';
+  openModal('formOverlay');
+}
+function openNewSlot(d, blockKey){
+  resetForm(); buildTimeOptions();
+  document.getElementById('formTitle').textContent='新規予約';
+  document.getElementById('f-date').value=d;
+  document.getElementById('f-time').value=defaultTime(blockKey);
+  openModal('formOverlay');
+}
+
+function openDetail(id){
+  const r=reservations.find(x=>x.id===id); if(!r) return;
+  detailId=id;
+  document.getElementById('d-title').textContent=r.name+' 様';
+  const bLabel = BLOCKS.find(b=>b.key===timeToBlock(r.time))?.label||'—';
+  document.getElementById('detailGrid').innerHTML=`
+    <div class="detail-key">日付</div><div class="detail-val">${r.date.replace(/-/g,'/')}</div>
+    <div class="detail-key">時間</div><div class="detail-val">${r.time||'—'}　<span style="color:#666;font-size:11px">${bLabel}</span></div>
+    <div class="detail-key">担当</div><div class="detail-val">${r.staff||'—'}</div>
+    <div class="detail-key">人数</div><div class="detail-val"><span class="detail-badge">${r.pax} 名</span></div>
+    <div class="detail-key">卓番号</div><div class="detail-val">${r.table||'未定'}</div>
+    <div class="detail-key">備考</div><div class="detail-val" style="white-space:pre-wrap;line-height:1.75">${r.note||'—'}</div>`;
+  openModal('detailOverlay');
+}
+
+function editFromDetail(){
+  const r=reservations.find(x=>x.id===detailId); if(!r) return;
+  closeModal('detailOverlay');
+  buildTimeOptions();
+  document.getElementById('formTitle').textContent='予約を編集';
+  document.getElementById('f-date').value=r.date;
+  document.getElementById('f-time').value=r.time||'22:00';
+  document.getElementById('f-name').value=r.name;
+  document.getElementById('f-staff').value=r.staff||'';
+  document.getElementById('f-pax').value=r.pax;
+  document.getElementById('f-table').value=r.table||'';
+  document.getElementById('f-note').value=r.note||'';
+  document.getElementById('deleteBtn').style.display='';
+  editingId=r.id;
+  openModal('formOverlay');
+}
+
+function saveRes(){
+  const name=document.getElementById('f-name').value.trim();
+  if(!name){ document.getElementById('f-name').focus(); return; }
+  const date=document.getElementById('f-date').value;
+  if(!date){ document.getElementById('f-date').focus(); return; }
+  const entry={
+    id:editingId||uid(), date,
+    time:document.getElementById('f-time').value,
+    name,
+    staff:document.getElementById('f-staff').value.trim(),
+    pax:parseInt(document.getElementById('f-pax').value),
+    table:document.getElementById('f-table').value,
+    note:document.getElementById('f-note').value.trim(),
+  };
+  if(editingId){ const i=reservations.findIndex(r=>r.id===editingId); if(i>=0) reservations[i]=entry; }
+  else reservations.push(entry);
+  persist(); closeModal('formOverlay'); render();
+}
+
+function deleteRes(){
+  if(!editingId||!confirm('この予約を削除しますか？')) return;
+  reservations=reservations.filter(r=>r.id!==editingId);
+  persist(); closeModal('formOverlay'); render();
+}
+
+load(); render();
+</script>
+
+</body>
+</html>
